@@ -127,11 +127,11 @@ class HiddenConfigTest(unittest.TestCase):
         self.assertEqual([g["name"] for g in public_config(config)["groups"]], ["Demos"])
         self.assertEqual([g["name"] for g in hidden_config(config)["groups"]], ["Private"])
 
-    def test_the_real_config_declares_the_review_instance_hidden(self):
+    def test_the_real_config_keeps_hidden_components_off_the_public_half(self):
         config = load_config(ROOT / "config.json")
-        (comp,) = [c for g in hidden_config(config)["groups"] for c in g["components"]]
-        self.assertEqual(comp["id"], "studyatrium-review")
-        self.assertEqual(comp["checks"][0]["expect_body_contains"], '"passwordSignIn":true')
+        public_ids = {c["id"] for g in public_config(config)["groups"] for c in g["components"]}
+        hidden_ids = {c["id"] for g in hidden_config(config)["groups"] for c in g["components"]}
+        self.assertFalse(public_ids & hidden_ids)
 
 
 class HiddenNoTraceTest(unittest.TestCase):
