@@ -136,7 +136,7 @@ jobs:
   sync:
     needs: check
     if: needs.check.outputs.publish == 'true'
-    uses: lukislp/lktec-bot/.github/workflows/sync.yml@5452965036925e81d3557e4bf0a3f210026acd6c # v0.15.0
+    uses: lukislp/lktec-bot/.github/workflows/sync.yml@c2755ad6fd447fbc85f6706b3a05bb6a4d9b5b27 # v0.15.2
     with:
       artifact: status-handover
       branch: main
