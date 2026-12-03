@@ -33,6 +33,8 @@ body:
         - label: "PiWatch demo (`piwatch-demo`)"
         - label: "StudyAtrium demo (`studylife-demo`)"
         - label: "MowDeck demo (`mowdeck-demo`)"
+        - label: "StudyAtrium push relay (`push-relay`)"
+        - label: "StudyAtrium Alexa skill (voice bridge) (`voice-bridge`)"
   - type: textarea
     id: message
     attributes:

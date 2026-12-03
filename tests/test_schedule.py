@@ -238,6 +238,8 @@ class ConfigOptionsTest(unittest.TestCase):
             {"timeout_seconds": 0},
             {"slow_ms": "fast"},
             {"degraded_json": {}},
+            {"degraded_unless_all_json": {}},
+            {"degraded_unless_all_json": "regions"},
             {"degraded_note": ""},
             {"report_json_fields": "provider"},
         ]

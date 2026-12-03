@@ -197,6 +197,43 @@
           ]
         }
       ]
+    },
+    {
+      "name": "StudyAtrium services",
+      "components": [
+        {
+          "id": "push-relay",
+          "name": "StudyAtrium push relay",
+          "name_de": "StudyAtrium-Push-Relay",
+          "description": "The relay that delivers StudyAtrium push notifications, checked in each of its AWS regions.",
+          "description_de": "Der Relay, der die Push-Benachrichtigungen von StudyAtrium zustellt, geprüft in jeder seiner AWS-Regionen.",
+          "checks": [
+            {
+              "name": "Health",
+              "url": "https://push.studyatrium.app/healthz",
+              "expect_json": { "status": "ok" },
+              "degraded_unless_all_json": { "regions": "ok" },
+              "degraded_note": "a region is not healthy"
+            }
+          ]
+        },
+        {
+          "id": "voice-bridge",
+          "name": "StudyAtrium Alexa skill (voice bridge)",
+          "name_de": "StudyAtrium-Alexa-Skill (Voice-Bridge)",
+          "description": "The bridge behind the StudyAtrium Alexa skill, checked in its AWS region.",
+          "description_de": "Die Bridge hinter dem StudyAtrium-Alexa-Skill, geprüft in ihrer AWS-Region.",
+          "checks": [
+            {
+              "name": "Health",
+              "url": "https://voice.studyatrium.app/healthz",
+              "expect_json": { "status": "ok" },
+              "degraded_unless_all_json": { "regions": "ok" },
+              "degraded_note": "a region is not healthy"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
