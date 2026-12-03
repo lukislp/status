@@ -16,5 +16,21 @@ class LegalLinkTests(unittest.TestCase):
         self.assertEqual(site["privacy_url_de"], "https://lktec.org/impressum#status")
 
 
+class StudyAtriumServicesTests(unittest.TestCase):
+    """The relay and the Alexa voice bridge are judged by /healthz: status ok, and any region that
+    is not ok makes the answer degraded."""
+
+    def test_healthz_checks(self):
+        comps = {c["id"]: c for g in json.loads(CONFIG.read_text(encoding="utf-8"))["groups"]
+                 for c in g["components"]}
+        urls = {"push-relay": "https://push.studyatrium.app/healthz",
+                "voice-bridge": "https://voice.studyatrium.app/healthz"}
+        for cid, url in urls.items():
+            (check,) = comps[cid]["checks"]
+            self.assertEqual(check["url"], url)
+            self.assertEqual(check["expect_json"], {"status": "ok"})
+            self.assertEqual(check["degraded_unless_all_json"], {"regions": "ok"})
+
+
 if __name__ == "__main__":
     unittest.main()

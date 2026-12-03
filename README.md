@@ -276,6 +276,7 @@ For a check that is more than a GET every run:
 | `interval_minutes` | probe at most this often (at least 5) and carry the last result forward in between; needs a `name` unique in the component |
 | `timeout_seconds`, `slow_ms` | this check's own timeout and slow limit (milliseconds) instead of the settings |
 | `degraded_json` | top-level fields that mark a passing answer as degraded (shown as *Slow*, counts as up); `degraded_note` is the text for it |
+| `degraded_unless_all_json` | `{"field": value}`: the answer's `field` must be an object whose members all equal `value`, otherwise a passing answer is degraded (shown as *Slow*, counts as up; `degraded_note` is the text). A missing, empty or non-object `field` counts as not matching |
 | `report_json_fields` | top-level JSON fields printed in the workflow log line (never published) |
 
 The chat assistant component (`portfolio-chat`) uses them: `GET /api/chat/health` every run, and
@@ -285,6 +286,17 @@ environment of lukislp/portfolio, which documents both endpoints). The probe ans
 `{"ok":true,"provider":...}`, with `"degraded":true` when the fallback model answered; a 503 is a
 failure and counts by `failure_threshold` like any other. Set `"planned": true` for a site that is
 not live yet - it shows as *Coming soon* and is not probed; remove the flag once it is live.
+
+The two StudyAtrium services (`push-relay`, `voice-bridge`, group "StudyAtrium services") each check
+`GET /healthz` on `push.studyatrium.app` / `voice.studyatrium.app`, which answers
+`{"status":"ok","credential":"...","regions":{"eu-west-1":"ok",...}}`. `expect_json` requires
+`"status":"ok"`, and `degraded_unless_all_json: {"regions": "ok"}` turns an answer in which any
+region is not `ok` into *Slow* (the service still answers). Anything else (a non-200 answer, a
+different `status`, invalid JSON, no answer) is a failure and counts by `failure_threshold`. Both
+endpoints have a per-IP rate limit (30 requests a minute) and a Cloudflare WAF allow-list that must
+admit the GitHub runners; the five-minute cadence plus one retry stays far below the limit. A
+`status` other than `ok` (even with HTTP 200) is a failure here, because `expect_json` matches one
+value.
 
 `maintenance_response` (`{"status": 503, "header": {...}, "body_contains": "..."}`) declares a
 known, planned answer that counts as up. Every given part must match, and a header or body text

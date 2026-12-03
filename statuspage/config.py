@@ -51,6 +51,7 @@ CHECK_KEYS = {
     "timeout_seconds",
     "slow_ms",
     "degraded_json",
+    "degraded_unless_all_json",
     "degraded_note",
     "report_json_fields",
 }
@@ -223,6 +224,9 @@ def _validate_request_options(cid: str, check: dict) -> None:
     degraded = check.get("degraded_json")
     if degraded is not None and (not isinstance(degraded, dict) or not degraded):
         raise ConfigError(f"component {cid}: degraded_json must be a non-empty object")
+    unless_all = check.get("degraded_unless_all_json")
+    if unless_all is not None and (not isinstance(unless_all, dict) or not unless_all):
+        raise ConfigError(f"component {cid}: degraded_unless_all_json must be a non-empty object")
     if "degraded_note" in check and (not isinstance(check["degraded_note"], str) or not check["degraded_note"]):
         raise ConfigError(f"component {cid}: degraded_note must be a non-empty string")
     fields = check.get("report_json_fields")

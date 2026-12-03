@@ -46,7 +46,7 @@ Every monitored thing is a component in a group:
 
 - `name_de` and `description_de` are optional German texts for the German page (`/`); the English page (`/en/`) uses `name` and `description`.
 - `id` is unique and lower-case; incidents and the `component:*` issue labels refer to it.
-- A check has a `name` and a `url`, and optional expectations: `expect_status`, `expect_body_contains`, `expect_header`, `expect_json`. Per-check overrides: `method`, `interval_minutes`, `timeout_seconds`, `slow_ms`.
+- A check has a `name` and a `url`, and optional expectations: `expect_status`, `expect_body_contains`, `expect_header`, `expect_json`. Per-check overrides: `method`, `interval_minutes`, `timeout_seconds`, `slow_ms`, `degraded_json`, `degraded_unless_all_json`.
 - Secrets never go into `config.json`. A header value comes from an environment variable named by `headers_from_env` (the secret itself lives in the repository secrets).
 - Run `python -m statuspage validate` after every change; it checks the file. A new or changed check needs a test or a note on how you verified it.
 

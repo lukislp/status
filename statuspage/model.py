@@ -130,8 +130,9 @@ def _judge(check: dict, response: dict, settings: dict) -> tuple[dict, str | Non
 
     expected_json = check.get("expect_json")
     degraded_json = check.get("degraded_json")
+    unless_all = check.get("degraded_unless_all_json")
     doc = None
-    if expected_json or degraded_json:
+    if expected_json or degraded_json or unless_all:
         try:
             doc = json.loads(text)
         except ValueError:
@@ -146,7 +147,9 @@ def _judge(check: dict, response: dict, settings: dict) -> tuple[dict, str | Non
                 return result, diagnosis.FAIL_BODY
 
     result["ok"] = True
-    if degraded_json and all(doc.get(k) == v for k, v in degraded_json.items()):
+    if (degraded_json and all(doc.get(k) == v for k, v in degraded_json.items())) or (
+        unless_all and not _all_members_equal(doc, unless_all)
+    ):
         # Up, but the service says it is running on its fallback: shown like a slow answer.
         result["degraded"] = True
         result["degraded_note"] = check.get("degraded_note") or "reports a degraded state"
@@ -157,6 +160,16 @@ def _judge(check: dict, response: dict, settings: dict) -> tuple[dict, str | Non
     if days is not None and days < settings["tls_warn_days"]:
         result["tls_warning"] = True
     return result, None
+
+
+def _all_members_equal(doc: dict, spec: dict) -> bool:
+    """True when, for every `field: value` in `spec`, `doc[field]` is a non-empty object whose
+    members all equal `value` (for example every region of `regions` reports "ok")."""
+    for field, value in spec.items():
+        members = doc.get(field)
+        if not isinstance(members, dict) or not members or any(v != value for v in members.values()):
+            return False
+    return True
 
 
 REPORT_VALUE_MAX = 80

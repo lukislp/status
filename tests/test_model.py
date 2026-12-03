@@ -92,6 +92,25 @@ class EvaluateCheckTest(unittest.TestCase):
                          "response is not valid JSON")
         self.assertFalse(model.evaluate_check(check, response(body=b"[1]"), SETTINGS)["ok"])
 
+    def test_healthz_regions_degrade_unless_all_ok(self):
+        check = {"url": "u", "expect_json": {"status": "ok"}, "degraded_unless_all_json": {"regions": "ok"},
+                 "degraded_note": "a region is not healthy"}
+
+        def run(body):
+            return model.evaluate_check(check, response(body=body), SETTINGS)
+
+        up = run(b'{"status":"ok","credential":"x","regions":{"eu-central-1":"ok","eu-west-1":"ok"}}')
+        self.assertTrue(up["ok"] and not up["degraded"])
+        part = run(b'{"status":"ok","regions":{"eu-central-1":"ok","eu-west-1":"error"}}')
+        self.assertTrue(part["ok"] and part["degraded"])
+        self.assertEqual(part["degraded_note"], "a region is not healthy")
+        # missing, empty or malformed regions are not "all ok"
+        for body in (b'{"status":"ok"}', b'{"status":"ok","regions":{}}', b'{"status":"ok","regions":"ok"}'):
+            self.assertTrue(run(body)["degraded"], body)
+        # a status other than ok, or no JSON at all, is a failure
+        self.assertFalse(run(b'{"status":"down","regions":{"eu-west-1":"ok"}}')["ok"])
+        self.assertFalse(run(b"<html>")["ok"])
+
     def test_known_maintenance_response_counts_as_up(self):
         check = {"url": "u", "expect_header": {"X-MowDeck-Demo": "1"},
                  "maintenance_response": {"status": 503, "header": {"Retry-After": "120"},
