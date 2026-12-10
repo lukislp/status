@@ -287,13 +287,47 @@ def empty_data() -> dict:
     }
 
 
-def record_day(history: dict, component_id: str, day: str, checks: list[dict]) -> None:
+def downtime_share(checks: list[dict]) -> float:
+    """The share of a run that counts as down: the fraction of failed checks (0 for a clean run)."""
+    return 1 - sum(1 for c in checks if c["ok"]) / len(checks)
+
+
+def settle_downtime(
+    pending: list[dict], day: str, checks: list[dict], fail_streak: int, threshold: int
+) -> tuple[list[dict], list[dict], bool]:
+    """Only confirmed outages cost uptime. A failed run is held back as pending downtime until the
+    component has failed `threshold` runs in a row (the threshold that opens an automatic
+    incident); then the whole streak counts, the held-back runs retroactively. A streak that
+    recovers earlier was a blip and costs nothing. A run without a failure clears the list.
+
+    Returns (pending to keep, pending to book as downtime now, whether this run counts as down)."""
+    if downtime_share(checks) == 0:
+        return [], [], False
+    if fail_streak >= threshold:
+        return [], pending, True
+    return [*pending, {"day": day, "down": round(downtime_share(checks), 4)}], [], False
+
+
+def book_pending_downtime(history: dict, component_id: str, pending: list[dict]) -> None:
+    """Move confirmed pending downtime into the history of the days it happened on. A day that was
+    trimmed meanwhile is skipped."""
+    days = history["days"].get(component_id, {})
+    for item in pending:
+        entry = days.get(item["day"])
+        if entry:
+            entry["up"] = round(max(0.0, entry["up"] - item["down"]), 4)
+            entry["fail"] += 1
+
+
+def record_day(history: dict, component_id: str, day: str, checks: list[dict], counts_as_down: bool = True) -> None:
+    """Add one run to the day. A failed run that does not count as down yet (`counts_as_down` is
+    False, see settle_downtime) is recorded as up."""
     days = history["days"].setdefault(component_id, {})
     entry = days.setdefault(day, {"n": 0, "up": 0.0, "fail": 0, "lat_sum": 0, "lat_n": 0, "lat_max": 0})
-    ok = sum(1 for c in checks if c["ok"])
+    down = downtime_share(checks) if counts_as_down else 0.0
     entry["n"] += 1
-    entry["up"] = round(entry["up"] + ok / len(checks), 4)
-    if ok < len(checks):
+    entry["up"] = round(entry["up"] + 1 - down, 4)
+    if down > 0:
         entry["fail"] += 1
     primary = checks[0]
     if primary["ok"] and primary["latency_ms"] is not None:
@@ -317,6 +351,36 @@ def apply_uptime_resets(history: dict, days: list[str]) -> None:
                 entry["up"] = float(entry["n"])
                 entry["fail"] = 0
         applied.append(day)
+
+
+CONFIRMED_OUTAGES_CORRECTION = "confirmed-outages"
+
+
+def incident_overlaps_day(incident: dict, day: str) -> bool:
+    """Whether an incident was open at any moment of the UTC day (an open one has no end yet)."""
+    start = datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    end = start + timedelta(days=1)
+    began = parse_iso(incident["created_at"])
+    ended = parse_iso(incident["resolved_at"]) if incident.get("resolved_at") else None
+    return began < end and (ended is None or ended > start)
+
+
+def apply_confirmed_outages_correction(history: dict, incidents: list[dict]) -> None:
+    """One-off correction for the rule "only confirmed outages count": failed runs recorded
+    before it, on a day without any automatic incident of that component, were blips, so the day
+    becomes fully up. Days that overlap an automatic incident stay as they are. Applied once and
+    remembered in `history["corrections"]`, so it is idempotent on whichever copy (repository or
+    Actions cache) the checker continues from."""
+    applied = history.setdefault("corrections", [])
+    if CONFIRMED_OUTAGES_CORRECTION in applied:
+        return
+    for cid, days in history["days"].items():
+        own = [i for i in incidents if i.get("auto") and cid in i.get("components", [])]
+        for day, entry in days.items():
+            if entry["fail"] > 0 and not any(incident_overlaps_day(i, day) for i in own):
+                entry["up"] = float(entry["n"])
+                entry["fail"] = 0
+    applied.append(CONFIRMED_OUTAGES_CORRECTION)
 
 
 def apply_false_alarms(incidents: list[dict], entries: list[dict], names: dict[str, str], stamp: str) -> tuple[list[str], list[str]]:
@@ -417,6 +481,7 @@ def apply_run(data: dict, config: dict, results: dict[str, list[dict]], now: dat
     incidents = data["incidents"]["incidents"]
     by_id = {i["id"]: i for i in incidents}
     apply_uptime_resets(data["history"], config.get("uptime_resets") or [])
+    apply_confirmed_outages_correction(data["history"], incidents)
     names = {c["id"]: c["name"] for c in all_components(config)}
     events["false_alarms"], events["unknown_false_alarms"] = apply_false_alarms(
         incidents, config.get("false_alarms") or [], names, stamp
@@ -442,6 +507,9 @@ def apply_run(data: dict, config: dict, results: dict[str, list[dict]], now: dat
             slow_streak = slow_run_streak(checks, prev.get("slow_streak", 0), failed_run)
             slow_active = slow_streak >= int(comp.get("slow_threshold", settings["slow_threshold"]))
             status = classify_component(checks, fail_streak, threshold, slow_active)
+            pending, confirmed, counts_as_down = settle_downtime(
+                prev.get("pending_down") or [], day, checks, fail_streak, threshold
+            )
             message = component_message(checks, slow_active)
             open_id = prev.get("open_incident")
             if open_id and open_id not in by_id:
@@ -471,10 +539,12 @@ def apply_run(data: dict, config: dict, results: dict[str, list[dict]], now: dat
                 "ok_streak": ok_streak,
                 "slow_streak": slow_streak,
                 "first_fail_at": first_fail_at,
+                "pending_down": pending,
                 "open_incident": open_id,
                 "checks": [stored_check(c, stamp) for c in checks],
             }
-            record_day(data["history"], cid, day, checks)
+            book_pending_downtime(data["history"], cid, confirmed)
+            record_day(data["history"], cid, day, checks, counts_as_down)
 
     data["status"]["generated_at"] = stamp
     trim(data, now, int(settings["retention_days"]), {c["id"] for c in all_components(config)})
