@@ -245,19 +245,85 @@ class ApplyRunTest(unittest.TestCase):
         self.assertEqual(len(data["incidents"]["incidents"]), 1)
 
     def test_rollup_counts_and_uptime(self):
-        data, _ = self.run_sequence([ok(100), ok(300), fail(), ok(200)])
+        data, _ = self.run_sequence([ok(100), ok(300), fail(), fail(), ok(200)])
         day = data["history"]["days"]["web"]["2026-10-30"]
-        self.assertEqual(day["n"], 4)
-        self.assertEqual(day["fail"], 1)
+        self.assertEqual(day["n"], 5)
+        self.assertEqual(day["fail"], 2)
         self.assertEqual(day["lat_n"], 3)
         self.assertEqual(day["lat_sum"], 600)
         self.assertEqual(day["lat_max"], 300)
-        self.assertAlmostEqual(model.day_uptime(day), 75.0)
+        self.assertAlmostEqual(model.day_uptime(day), 60.0)
 
     def test_partial_component_failure_counts_fractionally(self):
         cfg = config()
-        data, _ = model.apply_run(model.empty_data(), cfg, {"web": [ok()], "app": [ok(), fail()]}, T0)
+        results = {"web": [ok()], "app": [ok(), fail()]}
+        data, _ = model.apply_run(model.empty_data(), cfg, results, T0)
+        data, _ = model.apply_run(data, cfg, results, T0 + timedelta(minutes=5))
         self.assertAlmostEqual(model.day_uptime(data["history"]["days"]["app"]["2026-10-30"]), 50.0)
+
+    def test_an_isolated_failed_run_costs_no_uptime(self):
+        data, _ = self.run_sequence([ok(), fail(), ok(), ok()])
+        day = data["history"]["days"]["web"]["2026-10-30"]
+        self.assertEqual((day["n"], day["fail"]), (4, 0))
+        self.assertAlmostEqual(model.day_uptime(day), 100.0)
+        self.assertEqual(data["status"]["components"]["web"]["pending_down"], [])
+
+    def test_a_failed_run_is_held_back_until_the_threshold(self):
+        data, _ = self.run_sequence([ok(), fail()])
+        day = data["history"]["days"]["web"]["2026-10-30"]
+        self.assertAlmostEqual(model.day_uptime(day), 100.0)
+        self.assertEqual(data["status"]["components"]["web"]["pending_down"], [{"day": "2026-10-30", "down": 1.0}])
+
+    def test_a_confirmed_outage_counts_every_run_of_the_streak(self):
+        data, _ = self.run_sequence([ok(), fail(), fail(), fail(), ok()])
+        day = data["history"]["days"]["web"]["2026-10-30"]
+        self.assertEqual((day["n"], day["fail"]), (5, 3))
+        self.assertAlmostEqual(model.day_uptime(day), 40.0)
+        self.assertEqual(data["status"]["components"]["web"]["pending_down"], [])
+
+    def test_a_confirmed_outage_across_midnight_books_each_day(self):
+        start = datetime(2026, 10, 30, 23, 50, tzinfo=timezone.utc)
+        data, _ = self.run_sequence([ok(), fail(), fail(), ok()], start=start)
+        days = data["history"]["days"]["web"]
+        self.assertEqual((days["2026-10-30"]["n"], days["2026-10-30"]["fail"]), (2, 1))
+        self.assertAlmostEqual(model.day_uptime(days["2026-10-30"]), 50.0)
+        self.assertEqual((days["2026-10-31"]["n"], days["2026-10-31"]["fail"]), (2, 1))
+        self.assertAlmostEqual(model.day_uptime(days["2026-10-31"]), 50.0)
+
+    def test_a_blip_across_midnight_costs_nothing(self):
+        start = datetime(2026, 10, 30, 23, 55, tzinfo=timezone.utc)
+        data, _ = self.run_sequence([ok(), fail(), ok()], start=start)
+        for entry in data["history"]["days"]["web"].values():
+            self.assertEqual(entry["fail"], 0)
+            self.assertAlmostEqual(model.day_uptime(entry), 100.0)
+
+    def test_pending_downtime_of_a_trimmed_day_is_skipped(self):
+        history = {"days": {"web": {"2026-10-31": {"n": 1, "up": 1.0, "fail": 0}}}}
+        model.book_pending_downtime(
+            history, "web", [{"day": "2026-01-01", "down": 1.0}, {"day": "2026-10-31", "down": 0.5}]
+        )
+        self.assertEqual(history["days"]["web"], {"2026-10-31": {"n": 1, "up": 0.5, "fail": 1}})
+
+    def test_status_without_pending_down_still_loads(self):
+        data, _ = self.run_sequence([ok(), fail()])
+        del data["status"]["components"]["web"]["pending_down"]
+        data, _ = model.apply_run(data, config(), {"web": [fail()], "app": [ok(), ok()]}, T0 + timedelta(hours=1))
+        self.assertEqual(data["history"]["days"]["web"]["2026-10-30"]["fail"], 1)
+
+    def test_settle_downtime_rule(self):
+        self.assertEqual(model.settle_downtime([{"day": "d", "down": 1.0}], "d", [ok()], 0, 2), ([], [], False))
+        self.assertEqual(model.settle_downtime([], "d", [ok(), fail()], 1, 2), ([{"day": "d", "down": 0.5}], [], False))
+        pending = [{"day": "d", "down": 1.0}]
+        self.assertEqual(model.settle_downtime(pending, "e", [fail()], 2, 2), ([], pending, True))
+        self.assertEqual(model.settle_downtime([], "e", [fail()], 1, 1), ([], [], True))
+
+    def test_maintenance_responses_stay_up(self):
+        check = {"url": "https://a.example.org", "maintenance_response": {"status": 503}}
+        result = model.evaluate_check(check, response(status=503), SETTINGS)
+        data, _ = model.apply_run(model.empty_data(), config(), {"web": [result], "app": [ok(), ok()]}, T0)
+        day = data["history"]["days"]["web"]["2026-10-30"]
+        self.assertEqual(day["fail"], 0)
+        self.assertEqual(data["status"]["components"]["web"]["pending_down"], [])
 
     def test_planned_component_is_not_recorded(self):
         data, _ = self.run_sequence([ok()])
@@ -311,11 +377,54 @@ class ApplyRunTest(unittest.TestCase):
         self.assertEqual((web["n"], web["fail"]), (5, 0))
         self.assertAlmostEqual(model.day_uptime(web), 100.0)
         # the run that applied the reset was recorded after it and counts normally
-        self.assertAlmostEqual(model.day_uptime(data["history"]["days"]["app"]["2026-10-30"]), 90.0)
+        self.assertAlmostEqual(model.day_uptime(data["history"]["days"]["app"]["2026-10-30"]), 100.0)
         self.assertEqual(data["history"]["resets_applied"], ["2026-10-30"])
         # later failures on the same day are not wiped again
-        data, _ = model.apply_run(data, cfg, {"web": [fail()], "app": [ok(), ok()]}, later + timedelta(minutes=5))
-        self.assertEqual(data["history"]["days"]["web"]["2026-10-30"]["fail"], 1)
+        for minutes in (5, 10):
+            data, _ = model.apply_run(data, cfg, {"web": [fail()], "app": [ok(), ok()]}, later + timedelta(minutes=minutes))
+        self.assertEqual(data["history"]["days"]["web"]["2026-10-30"]["fail"], 2)
+
+    def history_with_blips(self):
+        def day(fail):
+            return {"n": 10, "up": 10.0 - fail, "fail": fail, "lat_sum": 0, "lat_n": 0, "lat_max": 0}
+
+        return {
+            "days": {
+                "web": {"2026-11-10": day(1), "2026-11-19": day(2), "2026-11-20": day(0)},
+                "app": {"2026-11-19": day(1)},
+            }
+        }
+
+    def test_confirmed_outages_correction_fixes_blip_days_only(self):
+        incident = {
+            "auto": True, "components": ["web"], "created_at": "2026-11-19T15:24:10Z",
+            "resolved_at": "2026-11-19T15:42:50Z",
+        }
+        history = self.history_with_blips()
+        model.apply_confirmed_outages_correction(history, [incident])
+        days = history["days"]
+        self.assertEqual((days["web"]["2026-11-10"]["up"], days["web"]["2026-11-10"]["fail"]), (10.0, 0))
+        self.assertEqual((days["web"]["2026-11-19"]["up"], days["web"]["2026-11-19"]["fail"]), (8.0, 2))
+        # an incident of another component does not protect the day
+        self.assertEqual((days["app"]["2026-11-19"]["up"], days["app"]["2026-11-19"]["fail"]), (10.0, 0))
+        self.assertEqual(history["corrections"], ["confirmed-outages"])
+
+    def test_confirmed_outages_correction_runs_once(self):
+        history = self.history_with_blips()
+        model.apply_confirmed_outages_correction(history, [])
+        history["days"]["web"]["2026-11-20"]["fail"] = 1
+        model.apply_confirmed_outages_correction(history, [])
+        self.assertEqual(history["days"]["web"]["2026-11-20"]["fail"], 1)
+        self.assertEqual(history["corrections"], ["confirmed-outages"])
+
+    def test_incident_overlap_covers_days_it_spans_and_open_incidents(self):
+        spanning = {"created_at": "2026-11-19T23:50:00Z", "resolved_at": "2026-11-20T00:10:00Z"}
+        self.assertTrue(model.incident_overlaps_day(spanning, "2026-11-19"))
+        self.assertTrue(model.incident_overlaps_day(spanning, "2026-11-20"))
+        self.assertFalse(model.incident_overlaps_day(spanning, "2026-11-21"))
+        open_incident = {"created_at": "2026-11-19T23:50:00Z", "resolved_at": None}
+        self.assertTrue(model.incident_overlaps_day(open_incident, "2026-12-01"))
+        self.assertFalse(model.incident_overlaps_day(open_incident, "2026-11-18"))
 
     def test_removed_component_history_is_dropped(self):
         data, _ = self.run_sequence([ok()])

@@ -144,6 +144,15 @@ id; the history format is unchanged. Data files written before the phase existed
 After `failure_threshold` failed runs an **automatic incident** is opened; it is resolved after
 `recovery_threshold` (2) passing runs in a row and states how long the component was affected.
 
+**Uptime counts only confirmed outages.** A failed run costs uptime only once the component has
+failed `failure_threshold` (2) runs in a row, the same threshold that opens an automatic incident.
+Until then the run is recorded as up and held back as `pending_down` in `status.json` (day and
+failed share of the run). When the threshold is reached, the held-back runs are booked as downtime
+retroactively, so a confirmed outage loses its full duration, also across midnight. A streak that
+recovers earlier was a transient network blip and costs nothing. Maintenance responses and slow
+answers are not failures and are unaffected. A `status.json` without `pending_down` is read as
+an empty list.
+
 **History.** `data/history.json` holds per component and day the number of runs, the uptime
 share and latency sums. Days older than `retention_days` (90) and automatic incidents resolved
 more than 90 days ago are dropped, so the data stays at a few dozen kilobytes.
@@ -355,6 +364,13 @@ marks every run of that day as up for all components and records the day in
 `history.json` → `resets_applied`, so it is applied exactly once - on the repository copy or the
 Actions cache copy, whichever is newer - and later runs of that day count normally again. It
 was used for 2026-10-31 (planned host maintenance of the demo server).
+
+### Blips recorded before the rule
+
+The first checker run after the "only confirmed outages count" rule applied one correction to
+`history.json`: every component day with failed runs but without an overlapping automatic incident
+of that component became fully up. Days that overlap an incident were left alone. The correction is
+remembered in `history.json` → `corrections` (`confirmed-outages`) and is not applied again.
 
 ## Marking an automatic incident as a false alarm
 
