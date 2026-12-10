@@ -343,12 +343,11 @@ not). The runner's outbound requests are also listed by the Harden Runner step (
 The cache holds only status and incident timings and is readable by workflows of this repository
 (including pull requests from forks that the owner lets run), not by outsiders otherwise.
 
-Current use: none. The StudyAtrium review instance (`studyatrium-review`, `/api/auth/methods` must
-contain `"passwordSignIn":true`) is paused between App Reviews, so its `Hidden` group was removed
-from `config.json`. **Before the next submission**, when the instance runs again, restore the group
-in a PR (revert the PR that removed it); nothing else needs to change. With no hidden component the
-hidden run does nothing and the saved cache entry expires on its own after 7 days (or delete it under
-Actions, Caches, `status-hidden-*`).
+Current use: `studyatrium-review` (the StudyAtrium review instance, `/api/auth/methods` must
+contain `"passwordSignIn":true`). **To remove it after the review**, delete the `Hidden` group
+(the one component) from `config.json` in a PR; nothing else needs to change. If it was the last
+hidden component the hidden run does nothing and the saved cache entry expires on its own after 7 days
+(or delete it under Actions, Caches, `status-hidden-*`).
 ## Correcting a day's uptime
 
 `"uptime_resets": ["YYYY-MM-DD"]` in `config.json` is a one-off correction: the next checker run
