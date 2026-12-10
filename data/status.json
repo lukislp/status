@@ -1,12 +1,12 @@
 {
  "components": {
   "homelabhub-demo": {
-   "checked_at": "2026-12-10T14:29:23Z",
+   "checked_at": "2026-12-10T15:00:16Z",
    "checks": [
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 553,
+     "latency_ms": 593,
      "name": "Web app",
      "ok": true,
      "phase": null,
@@ -15,20 +15,20 @@
    ],
    "fail_streak": 0,
    "first_fail_at": null,
-   "latency_ms": 553,
+   "latency_ms": 593,
    "message": "",
-   "ok_streak": 112,
+   "ok_streak": 116,
    "open_incident": null,
    "slow_streak": 0,
    "status": "operational"
   },
   "legal": {
-   "checked_at": "2026-12-10T14:29:23Z",
+   "checked_at": "2026-12-10T15:00:16Z",
    "checks": [
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 226,
+     "latency_ms": 208,
      "name": "StudyAtrium privacy policy (English)",
      "ok": true,
      "phase": null,
@@ -37,7 +37,7 @@
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 227,
+     "latency_ms": 217,
      "name": "StudyAtrium privacy policy (German)",
      "ok": true,
      "phase": null,
@@ -46,7 +46,7 @@
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 217,
+     "latency_ms": 208,
      "name": "StudyAtrium support (English)",
      "ok": true,
      "phase": null,
@@ -55,7 +55,7 @@
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 215,
+     "latency_ms": 198,
      "name": "StudyAtrium support (German)",
      "ok": true,
      "phase": null,
@@ -64,7 +64,7 @@
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 183,
+     "latency_ms": 263,
      "name": "Imprint",
      "ok": true,
      "phase": null,
@@ -73,42 +73,42 @@
    ],
    "fail_streak": 0,
    "first_fail_at": null,
-   "latency_ms": 226,
+   "latency_ms": 208,
    "message": "",
-   "ok_streak": 3069,
+   "ok_streak": 3073,
    "open_incident": null,
    "slow_streak": 0,
    "status": "operational"
   },
   "links": {
-   "checked_at": "2026-12-10T14:29:23Z",
+   "checked_at": "2026-12-10T15:00:16Z",
    "checks": [
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 236,
+     "latency_ms": 231,
      "name": "Links page",
      "ok": true,
      "phase": null,
-     "tls_days_left": 72
+     "tls_days_left": 71
     }
    ],
    "fail_streak": 0,
    "first_fail_at": null,
-   "latency_ms": 236,
+   "latency_ms": 231,
    "message": "",
-   "ok_streak": 4541,
+   "ok_streak": 4545,
    "open_incident": null,
    "slow_streak": 0,
    "status": "operational"
   },
   "mowdeck-demo": {
-   "checked_at": "2026-12-10T14:29:23Z",
+   "checked_at": "2026-12-10T15:00:16Z",
    "checks": [
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 624,
+     "latency_ms": 606,
      "name": "Web app",
      "ok": true,
      "phase": null,
@@ -117,20 +117,20 @@
    ],
    "fail_streak": 0,
    "first_fail_at": null,
-   "latency_ms": 624,
+   "latency_ms": 606,
    "message": "",
-   "ok_streak": 112,
+   "ok_streak": 116,
    "open_incident": null,
    "slow_streak": 0,
    "status": "operational"
   },
   "piwatch-demo": {
-   "checked_at": "2026-12-10T14:29:23Z",
+   "checked_at": "2026-12-10T15:00:16Z",
    "checks": [
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 573,
+     "latency_ms": 590,
      "name": "Web app",
      "ok": true,
      "phase": null,
@@ -139,20 +139,20 @@
    ],
    "fail_streak": 0,
    "first_fail_at": null,
-   "latency_ms": 573,
+   "latency_ms": 590,
    "message": "",
-   "ok_streak": 112,
+   "ok_streak": 116,
    "open_incident": null,
    "slow_streak": 0,
    "status": "operational"
   },
   "portfolio": {
-   "checked_at": "2026-12-10T14:29:23Z",
+   "checked_at": "2026-12-10T15:00:16Z",
    "checks": [
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 205,
+     "latency_ms": 263,
      "name": "Home page",
      "ok": true,
      "phase": null,
@@ -161,20 +161,20 @@
    ],
    "fail_streak": 0,
    "first_fail_at": null,
-   "latency_ms": 205,
+   "latency_ms": 263,
    "message": "",
-   "ok_streak": 7081,
+   "ok_streak": 7085,
    "open_incident": null,
    "slow_streak": 0,
    "status": "operational"
   },
   "portfolio-chat": {
-   "checked_at": "2026-12-10T14:29:23Z",
+   "checked_at": "2026-12-10T15:00:16Z",
    "checks": [
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 210,
+     "latency_ms": 239,
      "name": "Health",
      "ok": true,
      "phase": null,
@@ -197,20 +197,20 @@
    ],
    "fail_streak": 0,
    "first_fail_at": null,
-   "latency_ms": 210,
+   "latency_ms": 239,
    "message": "",
-   "ok_streak": 4543,
+   "ok_streak": 4547,
    "open_incident": null,
    "slow_streak": 0,
    "status": "operational"
   },
   "push-relay": {
-   "checked_at": "2026-12-10T14:29:23Z",
+   "checked_at": "2026-12-10T15:00:16Z",
    "checks": [
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 1358,
+     "latency_ms": 1156,
      "name": "Health",
      "ok": true,
      "phase": null,
@@ -219,20 +219,20 @@
    ],
    "fail_streak": 0,
    "first_fail_at": null,
-   "latency_ms": 1358,
+   "latency_ms": 1156,
    "message": "",
-   "ok_streak": 230,
+   "ok_streak": 234,
    "open_incident": null,
    "slow_streak": 0,
    "status": "operational"
   },
   "studylife-demo": {
-   "checked_at": "2026-12-10T14:29:23Z",
+   "checked_at": "2026-12-10T15:00:16Z",
    "checks": [
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 588,
+     "latency_ms": 527,
      "name": "Web app",
      "ok": true,
      "phase": null,
@@ -241,7 +241,7 @@
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 583,
+     "latency_ms": 541,
      "name": "Demo login API",
      "ok": true,
      "phase": null,
@@ -250,20 +250,20 @@
    ],
    "fail_streak": 0,
    "first_fail_at": null,
-   "latency_ms": 588,
+   "latency_ms": 527,
    "message": "",
-   "ok_streak": 112,
+   "ok_streak": 116,
    "open_incident": null,
    "slow_streak": 0,
    "status": "operational"
   },
   "voice-bridge": {
-   "checked_at": "2026-12-10T14:29:23Z",
+   "checked_at": "2026-12-10T15:00:16Z",
    "checks": [
     {
      "error": null,
      "http_status": 200,
-     "latency_ms": 1265,
+     "latency_ms": 1100,
      "name": "Health",
      "ok": true,
      "phase": null,
@@ -272,14 +272,14 @@
    ],
    "fail_streak": 0,
    "first_fail_at": null,
-   "latency_ms": 1265,
+   "latency_ms": 1100,
    "message": "",
-   "ok_streak": 1144,
+   "ok_streak": 1148,
    "open_incident": null,
    "slow_streak": 0,
    "status": "operational"
   }
  },
- "generated_at": "2026-12-10T14:29:23Z",
- "published_at": "2026-12-10T14:29:23Z"
+ "generated_at": "2026-12-10T15:00:16Z",
+ "published_at": "2026-12-10T15:00:16Z"
 }
